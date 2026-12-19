@@ -14,6 +14,8 @@ interface MacOSStageProps {
   onRestoreOrToggleWindow: () => void;
   onNewTab: () => void;
   onOpenCommandBar: () => void;
+  onOpenSettings: () => void;
+  onOpenMusicPlayer: () => void;
   children: React.ReactNode;
 }
 
@@ -24,6 +26,8 @@ export const MacOSStage: React.FC<MacOSStageProps> = ({
   onRestoreOrToggleWindow,
   onNewTab,
   onOpenCommandBar,
+  onOpenSettings,
+  onOpenMusicPlayer,
   children,
 }) => {
   const [darkImgFailed, setDarkImgFailed] = useState(false);
@@ -118,6 +122,20 @@ export const MacOSStage: React.FC<MacOSStageProps> = ({
               className="transition-snappy hover:text-neutral-950 dark:hover:text-white"
             >
               Window
+            </button>
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="transition-snappy hover:text-neutral-950 dark:hover:text-white"
+            >
+              Settings
+            </button>
+            <button
+              type="button"
+              onClick={onOpenMusicPlayer}
+              className="transition-snappy hover:text-neutral-950 dark:hover:text-white"
+            >
+              Music
             </button>
           </nav>
         </div>

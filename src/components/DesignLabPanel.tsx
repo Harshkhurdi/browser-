@@ -136,7 +136,13 @@ export const DesignLabPanel: React.FC<DesignLabPanelProps> = ({ config, onUpdate
                   <button
                     key={id}
                     type="button"
-                    onClick={() => onUpdate({ tabArchitecture: id })}
+                    onClick={() =>
+                      onUpdate(
+                        id === 'vertical-sidebar'
+                          ? { tabArchitecture: id }
+                          : { tabArchitecture: id, preferredTopLayout: id }
+                      )
+                    }
                     aria-pressed={config.tabArchitecture === id}
                     className={`rounded-md py-1.5 text-[11px] font-medium transition-snappy whitespace-nowrap ${
                       config.tabArchitecture === id

@@ -231,6 +231,7 @@ export const LAYOUT_META: Record<
 export const DEFAULT_DESIGN_CONFIG: DesignConfig = {
   theme: 'dark',
   tabArchitecture: 'vertical-sidebar',
+  preferredTopLayout: 'compact-top',
   newTabMode: 'start-page',
   logoId: 'prism-slash',
   paletteId: 'monochrome',
@@ -239,6 +240,24 @@ export const DEFAULT_DESIGN_CONFIG: DesignConfig = {
   sidebarCollapsed: false,
   showStartClock: true,
 };
+
+export function isTopTabLayout(arch: TabArchitecture): boolean {
+  return arch === 'compact-top' || arch === 'classic-top';
+}
+
+export function toggleTabPosition(config: DesignConfig): DesignConfig {
+  if (config.tabArchitecture === 'vertical-sidebar') {
+    return {
+      ...config,
+      tabArchitecture: config.preferredTopLayout,
+    };
+  }
+  return {
+    ...config,
+    tabArchitecture: 'vertical-sidebar',
+    sidebarCollapsed: false,
+  };
+}
 
 export function buildDesignSpecJson(config: DesignConfig) {
   const palette = PALETTE_SPECS[config.paletteId];

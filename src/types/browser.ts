@@ -65,6 +65,7 @@ export interface SpaceDefinition {
 export interface DesignConfig {
   theme: ThemeMode;
   tabArchitecture: TabArchitecture;
+  preferredTopLayout: 'compact-top' | 'classic-top';
   newTabMode: NewTabMode;
   logoId: LogoId;
   paletteId: PaletteId;

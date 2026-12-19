@@ -4,7 +4,9 @@ import {
   buildDesignSpecJson,
   buildStandaloneLogoSvg,
   DEFAULT_DESIGN_CONFIG,
+  isTopTabLayout,
   LOGO_CONCEPTS,
+  toggleTabPosition,
 } from './designSpec';
 
 test('buildDesignSpecJson emits accurate SwiftUI materials, radii, and dual-theme tokens', () => {
@@ -33,4 +35,22 @@ test('buildStandaloneLogoSvg generates valid standalone SVG for all 4 logo conce
     assert.ok(svg.includes('</svg>'));
     assert.ok(svg.includes('#38BDF8'));
   }
+});
+
+test('toggleTabPosition moves tabs smoothly between Side and Top while honoring preferredTopLayout', () => {
+  assert.equal(isTopTabLayout(DEFAULT_DESIGN_CONFIG.tabArchitecture), false);
+
+  const movedTop = toggleTabPosition(DEFAULT_DESIGN_CONFIG);
+  assert.equal(movedTop.tabArchitecture, 'compact-top');
+  assert.equal(isTopTabLayout(movedTop.tabArchitecture), true);
+
+  const movedBackSide = toggleTabPosition(movedTop);
+  assert.equal(movedBackSide.tabArchitecture, 'vertical-sidebar');
+  assert.equal(movedBackSide.sidebarCollapsed, false);
+
+  const classicPref = toggleTabPosition({
+    ...DEFAULT_DESIGN_CONFIG,
+    preferredTopLayout: 'classic-top',
+  });
+  assert.equal(classicPref.tabArchitecture, 'classic-top');
 });

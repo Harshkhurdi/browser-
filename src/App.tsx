@@ -18,7 +18,17 @@ import {
   toggleMuteInList,
   togglePinInList,
 } from './lib/browserEngine';
-import { DEFAULT_DESIGN_CONFIG, VIBRANCY_SPECS } from './lib/designSpec';
+import { DEFAULT_DESIGN_CONFIG, toggleTabPosition, VIBRANCY_SPECS } from './lib/designSpec';
+import {
+  advancePlayback,
+  clampProgress,
+  getNextTrackIndex,
+  getPrevTrackIndex,
+  INITIAL_MUSIC_STATE,
+  MUSIC_TRACKS,
+  type MusicPlaybackState,
+} from './lib/musicPlayer';
+import { ambientAudioEngine } from './lib/audioSynth';
 import { MacOSStage } from './components/MacOSStage';
 import {
   ClassicTopChrome,
@@ -28,6 +38,8 @@ import {
 import { StartPageView } from './components/StartPageView';
 import { MockWebPages } from './components/MockWebPages';
 import { CommandPalette } from './components/CommandPalette';
+import { BrowserSettingsModal } from './components/BrowserSettingsModal';
+import { MusicPlayerPopover } from './components/MusicPlayerPopover';
 import { DesignLabPanel } from './components/DesignLabPanel';
 
 const STORAGE_KEY = 'sequoia-browser-lab-config-v1';
@@ -50,6 +62,9 @@ export default function App() {
   const [activeSpace, setActiveSpace] = useState<SpaceId>('engineering');
   const [commandOpen, setCommandOpen] = useState(false);
   const [commandNewTabMode, setCommandNewTabMode] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [music, setMusic] = useState<MusicPlaybackState>(INITIAL_MUSIC_STATE);
   const [windowExpanded, setWindowExpanded] = useState(false);
   const [windowMinimized, setWindowMinimized] = useState(false);
   const [reloading, setReloading] = useState(false);
@@ -74,6 +89,26 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [config]);
+
+  // Sync Web Audio ambient engine with Music Player state
+  useEffect(() => {
+    const activeTrack = MUSIC_TRACKS[music.trackIndex] ?? MUSIC_TRACKS[0];
+    ambientAudioEngine.sync(activeTrack, music.isPlaying, music.volume, music.isMuted);
+  }, [music.trackIndex, music.isPlaying, music.volume, music.isMuted]);
+
+  // Clean up audio engine on unmount
+  useEffect(() => {
+    return () => ambientAudioEngine.dispose();
+  }, []);
+
+  // Live 1-second track progress ticker while playing
+  useEffect(() => {
+    if (!music.isPlaying) return;
+    const timer = window.setInterval(() => {
+      setMusic((prev) => advancePlayback(prev, MUSIC_TRACKS, 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [music.isPlaying]);
 
   const activeTab = useMemo(
     () => tabs.find((t) => t.id === activeTabId) ?? tabs[0],
@@ -200,6 +235,16 @@ export default function App() {
       } else if (key === 'l') {
         e.preventDefault();
         addressInputRef.current?.focus();
+      } else if (key === ',') {
+        e.preventDefault();
+        setCommandOpen(false);
+        setMusicOpen(false);
+        setSettingsOpen((o) => !o);
+      } else if (key === 'm') {
+        e.preventDefault();
+        setCommandOpen(false);
+        setSettingsOpen(false);
+        setMusicOpen((o) => !o);
       }
     };
 
@@ -232,8 +277,23 @@ export default function App() {
     onToggleSidebar: () => updateConfig({ sidebarCollapsed: !config.sidebarCollapsed }),
     onSelectSpace: handleSelectSpace,
     onOpenCommandBar: () => {
+      setSettingsOpen(false);
+      setMusicOpen(false);
       setCommandNewTabMode(false);
       setCommandOpen(true);
+    },
+    onOpenSettings: () => {
+      setCommandOpen(false);
+      setMusicOpen(false);
+      setSettingsOpen(true);
+    },
+    music,
+    onToggleMusicPlay: () =>
+      setMusic((prev) => ({ ...prev, isPlaying: !prev.isPlaying })),
+    onOpenMusicPlayer: () => {
+      setCommandOpen(false);
+      setSettingsOpen(false);
+      setMusicOpen(true);
     },
     addressInputRef,
   };
@@ -246,8 +306,22 @@ export default function App() {
       onRestoreOrToggleWindow={() => setWindowMinimized((m) => !m)}
       onNewTab={handleNewTabTrigger}
       onOpenCommandBar={() => {
+        setSettingsOpen(false);
+        setMusicOpen(false);
         setCommandNewTabMode(false);
         setCommandOpen(true);
+      }}
+      onOpenSettings={() => {
+        setWindowMinimized(false);
+        setCommandOpen(false);
+        setMusicOpen(false);
+        setSettingsOpen(true);
+      }}
+      onOpenMusicPlayer={() => {
+        setWindowMinimized(false);
+        setCommandOpen(false);
+        setSettingsOpen(false);
+        setMusicOpen(true);
       }}
     >
       {/* Centered macOS Browser Window */}
@@ -335,6 +409,60 @@ export default function App() {
             onSelectTab={(id) => setActiveTabId(id)}
             onNavigate={handleNavigate}
             onAction={handleCommandAction}
+          />
+
+          {/* Browser Settings Sheet (including Side <-> Top Tab Position toggle) */}
+          <BrowserSettingsModal
+            open={settingsOpen}
+            config={config}
+            onClose={() => setSettingsOpen(false)}
+            onToggleTabPosition={() => setConfig((prev) => toggleTabPosition(prev))}
+            onUpdate={updateConfig}
+          />
+
+          {/* Integrated Frosted-Glass Music Player Popover */}
+          <MusicPlayerPopover
+            open={musicOpen}
+            music={music}
+            config={config}
+            onClose={() => setMusicOpen(false)}
+            onTogglePlay={() =>
+              setMusic((prev) => ({ ...prev, isPlaying: !prev.isPlaying }))
+            }
+            onNext={() =>
+              setMusic((prev) => ({
+                ...prev,
+                trackIndex: getNextTrackIndex(prev.trackIndex, MUSIC_TRACKS.length),
+                currentTimeSec: 0,
+              }))
+            }
+            onPrev={() =>
+              setMusic((prev) => ({
+                ...prev,
+                trackIndex: getPrevTrackIndex(prev.trackIndex, MUSIC_TRACKS.length),
+                currentTimeSec: 0,
+              }))
+            }
+            onSeek={(sec) =>
+              setMusic((prev) => {
+                const track = MUSIC_TRACKS[prev.trackIndex] ?? MUSIC_TRACKS[0];
+                return { ...prev, currentTimeSec: clampProgress(sec, track.durationSec) };
+              })
+            }
+            onVolumeChange={(vol) =>
+              setMusic((prev) => ({ ...prev, volume: vol, isMuted: vol === 0 }))
+            }
+            onToggleMute={() =>
+              setMusic((prev) => ({ ...prev, isMuted: !prev.isMuted }))
+            }
+            onSelectTrack={(index) =>
+              setMusic((prev) => ({
+                ...prev,
+                trackIndex: index,
+                currentTimeSec: 0,
+                isPlaying: true,
+              }))
+            }
           />
         </div>
       )}

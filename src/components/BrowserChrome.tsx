@@ -3,19 +3,23 @@ import {
   ChevronLeft,
   ChevronRight,
   Lock,
+  Music2,
   PanelLeft,
   Pin,
   PinOff,
   Plus,
   RotateCw,
   Search,
+  Settings,
   VolumeX,
   X,
 } from 'lucide-react';
 import type { BrowserTab, DesignConfig, SpaceId } from '../types/browser';
+import type { MusicPlaybackState } from '../lib/musicPlayer';
 import { extractDomain, formatDisplayUrl, SPACES } from '../lib/browserEngine';
 import { CORNER_RADIUS_SPECS, PALETTE_SPECS, VIBRANCY_SPECS } from '../lib/designSpec';
 import { BrandLogo, TabFavicon } from './BrandLogo';
+import { SidebarMiniPlayer } from './MusicPlayerPopover';
 
 interface TrafficLightsProps {
   onMinimize: () => void;
@@ -200,6 +204,10 @@ interface SharedChromeProps {
   onToggleSidebar: () => void;
   onSelectSpace: (spaceId: SpaceId) => void;
   onOpenCommandBar: () => void;
+  onOpenSettings: () => void;
+  music: MusicPlaybackState;
+  onToggleMusicPlay: () => void;
+  onOpenMusicPlayer: () => void;
   addressInputRef: React.RefObject<HTMLInputElement | null>;
 }
 
@@ -224,6 +232,10 @@ export const VerticalSidebarChrome: React.FC<SharedChromeProps> = ({
   onToggleSidebar,
   onSelectSpace,
   onOpenCommandBar,
+  onOpenSettings,
+  music,
+  onToggleMusicPlay,
+  onOpenMusicPlayer,
   addressInputRef,
 }) => {
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -280,14 +292,42 @@ export const VerticalSidebarChrome: React.FC<SharedChromeProps> = ({
             inputRef={addressInputRef}
           />
         </div>
-        <button
-          type="button"
-          onClick={onNewTab}
-          aria-label="New Tab"
-          className="flex h-7 w-7 items-center justify-center rounded-md text-neutral-500 transition-snappy hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
-        >
-          <Plus size={15} />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={onNewTab}
+            aria-label="New Tab"
+            className="flex h-7 w-7 items-center justify-center rounded-md text-neutral-500 transition-snappy hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+          >
+            <Plus size={15} />
+          </button>
+          <button
+            type="button"
+            onClick={onOpenMusicPlayer}
+            aria-label="Open Music Player"
+            title="Music Player (⌘M)"
+            className="flex h-7 w-7 items-center justify-center rounded-md text-neutral-500 transition-snappy hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+          >
+            {music.isPlaying && !music.isMuted ? (
+              <span className="flex h-2.5 items-end gap-[1.5px]" aria-hidden="true">
+                <span style={{ backgroundColor: accentColor }} className="audio-bar-1 h-2.5 w-[2px] origin-bottom rounded-full" />
+                <span style={{ backgroundColor: accentColor }} className="audio-bar-2 h-2.5 w-[2px] origin-bottom rounded-full" />
+                <span style={{ backgroundColor: accentColor }} className="audio-bar-3 h-2.5 w-[2px] origin-bottom rounded-full" />
+              </span>
+            ) : (
+              <Music2 size={13.5} />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="Open Settings"
+            title="Settings (⌘,)"
+            className="flex h-7 w-7 items-center justify-center rounded-md text-neutral-500 transition-snappy hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+          >
+            <Settings size={13.5} />
+          </button>
+        </div>
       </div>
     );
   }
@@ -527,6 +567,14 @@ export const VerticalSidebarChrome: React.FC<SharedChromeProps> = ({
         </button>
       </div>
 
+      {/* Frosted Mini Music Player */}
+      <SidebarMiniPlayer
+        music={music}
+        config={config}
+        onTogglePlay={onToggleMusicPlay}
+        onOpenPlayer={onOpenMusicPlayer}
+      />
+
       {/* Bottom Spaces Switcher + 16px Monochrome Brand Mark */}
       <div className="mt-2 flex items-center justify-between border-t border-black/[0.06] px-1 pt-2.5 dark:border-white/[0.07]">
         <div className="flex items-center gap-1.5">
@@ -542,33 +590,44 @@ export const VerticalSidebarChrome: React.FC<SharedChromeProps> = ({
           </span>
         </div>
 
-        <div className="flex items-center gap-1" role="group" aria-label="Browser Spaces">
-          {SPACES.map((space) => {
-            const isSelected = space.id === activeSpace;
-            return (
-              <button
-                key={space.id}
-                type="button"
-                onClick={() => onSelectSpace(space.id)}
-                aria-label={`Switch to ${space.label} space`}
-                title={`${space.label} Space`}
-                className={`flex h-5 w-5 items-center justify-center rounded-full transition-snappy ${
-                  isSelected
-                    ? 'bg-black/[0.08] dark:bg-white/[0.14]'
-                    : 'hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
-                }`}
-              >
-                <span
-                  style={{
-                    backgroundColor:
-                      config.theme === 'dark' ? space.dotColorDark : space.dotColorLight,
-                    opacity: isSelected ? 1 : 0.45,
-                  }}
-                  className="h-2 w-2 rounded-full transition-snappy"
-                />
-              </button>
-            );
-          })}
+        <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1" role="group" aria-label="Browser Spaces">
+            {SPACES.map((space) => {
+              const isSelected = space.id === activeSpace;
+              return (
+                <button
+                  key={space.id}
+                  type="button"
+                  onClick={() => onSelectSpace(space.id)}
+                  aria-label={`Switch to ${space.label} space`}
+                  title={`${space.label} Space`}
+                  className={`flex h-5 w-5 items-center justify-center rounded-full transition-snappy ${
+                    isSelected
+                      ? 'bg-black/[0.08] dark:bg-white/[0.14]'
+                      : 'hover:bg-black/[0.05] dark:hover:bg-white/[0.08]'
+                  }`}
+                >
+                  <span
+                    style={{
+                      backgroundColor:
+                        config.theme === 'dark' ? space.dotColorDark : space.dotColorLight,
+                      opacity: isSelected ? 1 : 0.45,
+                    }}
+                    className="h-2 w-2 rounded-full transition-snappy"
+                  />
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="Open Settings"
+            title="Settings (⌘,)"
+            className="ml-0.5 flex h-6 w-6 items-center justify-center rounded-md text-neutral-500 transition-snappy hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+          >
+            <Settings size={13} />
+          </button>
         </div>
       </div>
     </aside>
@@ -592,6 +651,9 @@ export const CompactTopChrome: React.FC<SharedChromeProps> = ({
   onGoBack,
   onGoForward,
   onOpenCommandBar,
+  onOpenSettings,
+  music,
+  onOpenMusicPlayer,
   addressInputRef,
 }) => {
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -738,15 +800,43 @@ export const CompactTopChrome: React.FC<SharedChromeProps> = ({
         })}
       </div>
 
-      <button
-        type="button"
-        onClick={onNewTab}
-        aria-label="New Tab"
-        title="New Tab (⌘T)"
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-neutral-500 transition-snappy hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
-      >
-        <Plus size={15} />
-      </button>
+      <div className="flex shrink-0 items-center gap-0.5">
+        <button
+          type="button"
+          onClick={onNewTab}
+          aria-label="New Tab"
+          title="New Tab (⌘T)"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-neutral-500 transition-snappy hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+        >
+          <Plus size={15} />
+        </button>
+        <button
+          type="button"
+          onClick={onOpenMusicPlayer}
+          aria-label="Open Music Player"
+          title="Music Player (⌘M)"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-neutral-500 transition-snappy hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+        >
+          {music.isPlaying && !music.isMuted ? (
+            <span className="flex h-2.5 items-end gap-[1.5px]" aria-hidden="true">
+              <span style={{ backgroundColor: accentColor }} className="audio-bar-1 h-2.5 w-[2px] origin-bottom rounded-full" />
+              <span style={{ backgroundColor: accentColor }} className="audio-bar-2 h-2.5 w-[2px] origin-bottom rounded-full" />
+              <span style={{ backgroundColor: accentColor }} className="audio-bar-3 h-2.5 w-[2px] origin-bottom rounded-full" />
+            </span>
+          ) : (
+            <Music2 size={13.5} />
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          aria-label="Open Settings"
+          title="Settings (⌘,)"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-neutral-500 transition-snappy hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+        >
+          <Settings size={13.5} />
+        </button>
+      </div>
     </header>
   );
 };
@@ -769,6 +859,9 @@ export const ClassicTopChrome: React.FC<SharedChromeProps> = ({
   onGoForward,
   onReload,
   onOpenCommandBar,
+  onOpenSettings,
+  music,
+  onOpenMusicPlayer,
   addressInputRef,
 }) => {
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -931,7 +1024,7 @@ export const ClassicTopChrome: React.FC<SharedChromeProps> = ({
           />
         </div>
 
-        <div className="flex w-[64px] justify-end">
+        <div className="flex w-[88px] items-center justify-end gap-1">
           <button
             type="button"
             onClick={() => onTogglePin(activeTab.id)}
@@ -940,6 +1033,32 @@ export const ClassicTopChrome: React.FC<SharedChromeProps> = ({
             className="flex h-6 w-6 items-center justify-center rounded text-neutral-500 transition-snappy hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
           >
             {activeTab.pinned ? <PinOff size={13} /> : <Pin size={13} />}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenMusicPlayer}
+            aria-label="Open Music Player"
+            title="Music Player (⌘M)"
+            className="flex h-6 w-6 items-center justify-center rounded text-neutral-500 transition-snappy hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+          >
+            {music.isPlaying && !music.isMuted ? (
+              <span className="flex h-2.5 items-end gap-[1.5px]" aria-hidden="true">
+                <span style={{ backgroundColor: accentColor }} className="audio-bar-1 h-2.5 w-[2px] origin-bottom rounded-full" />
+                <span style={{ backgroundColor: accentColor }} className="audio-bar-2 h-2.5 w-[2px] origin-bottom rounded-full" />
+                <span style={{ backgroundColor: accentColor }} className="audio-bar-3 h-2.5 w-[2px] origin-bottom rounded-full" />
+              </span>
+            ) : (
+              <Music2 size={13} />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            aria-label="Open Settings"
+            title="Settings (⌘,)"
+            className="flex h-6 w-6 items-center justify-center rounded text-neutral-500 transition-snappy hover:bg-black/[0.06] hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+          >
+            <Settings size={13} />
           </button>
         </div>
       </div>
