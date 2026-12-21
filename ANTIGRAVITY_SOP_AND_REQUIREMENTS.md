@@ -1,44 +1,20 @@
-# Antigravity SOP & Complete Product Requirements Document (PRD)
+# Sequoia Browser product requirements
 
-**Target Product:** Native macOS Sequoia Lightweight Web Browser (`native/`)  
-**Authoritative Prototype:** This repository (`Sequoia Browser Lab` — inspect `src/`, `AGENT.md`, and `OPEN_SOURCE_STACK_AND_SETUP.md`)  
-**Orchestration:** `Neon (xhigh)` Main Worker/Orchestrator + `Neon (high)` Specialist Subagents (see `AGENT.md`)  
-**Chosen Stack:** Swift 6 (`complete` strict concurrency) · SwiftUI · AppKit · WebKit (`WKWebView`) · GRDB.swift v7 (SQLite WAL + FTS5) · AVFoundation · MediaPlayer  
-**Target Machine:** Apple M4 MacBook Air (fanless, 16 GB RAM, `arm64`), macOS Sequoia 15.6+  
-**Hard Rule:** **100% Free & Open-Source Only ($0 spend).** Never add Electron, Chromium, paid SDKs, paid APIs, paid signing requirements, or telemetry.
+## 1. First milestone
 
----
+Deliver a personal, locally signed arm64 macOS app. The React project is the visual reference. Native navigation, sandboxing and privacy follow the contracts below even when the prototype differs. See [setup](OPEN_SOURCE_STACK_AND_SETUP.md), [agent ownership](AGENTS.md) and [acceptance tests](TESTING.md). No commercial release work.
 
-## 1. Mission, Performance Budgets & Non-Negotiable Constraints
+## 2. Visual reference
 
-You (Antigravity) are converting the interactive UI prototype in this repository into a **blazing-fast, lightweight, daily-driver native macOS web browser**. The user specifically chose this prototype's exact minimalist aesthetic (precision and calm restraint of Apple Safari, Linear, and Raycast) and its signature interactive features.
-
-### Strict Performance & Quality Budgets
-
-| Metric | Target | Enforcement Rule |
-| :--- | :--- | :--- |
-| **Cold Launch to Interactive Window** | **< 400 ms** | Defer ad-blocker compilation & non-active tab restoration off the launch critical path |
-| **Compiled `.app` Bundle Size** | **< 20 MB** | Rely on built-in macOS WebKit, SwiftUI, AppKit, AVFoundation, SF Symbols; only 1 core SPM package (`GRDB.swift` v7) |
-| **Idle Memory (Start Page + 1 Tab)** | **< 120 MB** | Lazy `WKWebView` instantiation + automatic hibernation of idle background tabs |
-| **Tab Switch Latency** | **< 16 ms** (1 frame) | Never recreate `WKWebView` on tab switch; swap mounted view from `WebViewRegistry` |
-| **Side ↔ Top Layout Toggle** | **< 150 ms, 0 Reloads** | Keep live `WKWebView` instances intact in `WebViewRegistry` when toggling Side ↔ Top in Settings |
-| **UI Animation Curve** | **135 ms ease-out** | `Animation.timingCurve(0.16, 1.0, 0.3, 1.0, duration: 0.135)` — zero sluggish springs |
-| **`⌘K` Command Bar Search** | **< 10 ms** | In-memory open-tab fuzzy match + SQLite FTS5 prefix index |
-| **Memory Leaks (30 Open/Close Tabs)** | **0 retained `WKWebView`s** | Use `WeakScriptMessageHandler` and explicit teardown on tab close |
-
----
-
-## 2. Complete Specification of Everything in This Prototype
-
-Before writing Swift code, read the files in `src/` and preserve **every visual token, geometry detail, and interaction rule** documented below.
+Keep the original palettes, geometry, music presets and interaction styles. Read `src/lib/designSpec.ts` for both themes and `src/components/BrandLogo.tsx` for in-app paths. Use the checked-in Prism Slash artwork for the Finder icon. The exported SVG and rendered mark have slightly different control points. Compare them at 16, 52 and 512 points and record the intentional difference. Keep the system font stack and 135 ms timing curve (0.16, 1, 0.3, 1). Respect Reduce Motion, Reduce Transparency, keyboard focus, VoiceOver and sufficient contrast on both light and dark backgrounds.
 
 ### 2.1 Visual Design Tokens (Exact Parity with `src/lib/designSpec.ts`)
 
-- **Window Shell:** `12pt` continuous corner radius (`NSWindow.StyleMask.fullSizeContentView`, `titlebarAppearsTransparent = true`), crisp `1px` hairline border (`rgba(255,255,255,0.13)` Dark / `rgba(0,0,0,0.14)` Light) + subtle inner top highlight.
+- **Window Shell:** Let AppKit manage native outer corners. Target the following interior styling with public APIs only. `12pt` continuous corner radius (`NSWindow.StyleMask.fullSizeContentView`, `titlebarAppearsTransparent = true`), crisp `1px` hairline border (`rgba(255,255,255,0.13)` Dark / `rgba(0,0,0,0.14)` Light) + subtle inner top highlight.
 - **Typography:**
   - UI Body: SF Pro Text (`12pt–14.5pt`, medium weight for tabs & buttons)
   - Display Headings & Start Page Clock: SF Pro Display (`36pt` Light `.monospacedDigit()` for clock)
-  - URLs, Shortcut Hints (`⌘K`, `⌘,`, `⌘M`), Timestamps, Durations: SF Mono (`10.5pt–12pt`, `.monospacedDigit()`)
+  - URLs, Shortcut Hints (`⌘K`, `⌘,`, `⇧⌘M`), Timestamps, Durations: SF Mono (`10.5pt–12pt`, `.monospacedDigit()`)
 - **Glass Vibrancy Presets:**
 
 | Preset | SwiftUI Material | AppKit `NSVisualEffectView.Material` | Dark Chrome Tint | Light Chrome Tint |
@@ -51,7 +27,7 @@ Before writing Swift code, read the files in `src/` and preserve **every visual 
 
 - **5 Curated Color Palettes:**
 
-| Palette ID | Name | Dark Accent | Dark Soft Tint | Light Accent | Light Soft Tint | App Squircle Gradient |
+| Palette ID | Name | Dark Accent | Dark Soft Tint | Light Accent | Light Soft Tint | Dark Squircle Gradient |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `monochrome` *(Default)* | Pure Monochrome | `#E4E4E7` | `rgba(255,255,255,0.12)` | `#18181B` | `rgba(24,24,27,0.08)` | `#27272A` → `#111113` |
 | `macos-blue` | macOS Blue | `#0A84FF` | `rgba(10,132,255,0.18)` | `#007AFF` | `rgba(0,122,255,0.12)` | `#1D6FF2` → `#0A47B5` |
@@ -71,7 +47,7 @@ Before writing Swift code, read the files in `src/` and preserve **every visual 
   4. **Pure Aperture (`pure-aperture`):** Minimal optical lens (`circle(50,50,r=24)` stroke `8.5` + `M50 26L61 44H39Z` @ 28% + center `circle(50,50,r=7)`).
   - Rendered in 3 variants: **macOS Squircle** (App Icon + Start Page `52pt`), **Mark**, and **16pt Monochrome** (toolbar/sidebar/menu bar).
 
-### 2.2 Prototype Components & Behavioral Rules to Preserve Exactly
+### 2.2 Layout and interaction requirements
 
 1. **Settings Sheet (`src/components/BrowserSettingsModal.tsx`) — Signature "Move Tabs to Top" Feature:**
    - Width `440pt`, frosted glass sheet centered inside the window (also accessible via `⌘,`, chrome Settings gear icon, and macOS Menu Bar `Settings…`).
@@ -98,9 +74,9 @@ Before writing Swift code, read the files in `src/` and preserve **every visual 
 
 3. **Tab Engine & Edge-Case Rules (`src/lib/browserEngine.ts`):**
    - **Closing Active Tab:** Selects `remaining[min(closedIndex, remaining.count - 1)]`. Closing the **last** open tab automatically creates a clean Start Page tab (never leaves an empty broken window).
-   - **Pinning:** Pinned tabs are always kept grouped before unpinned tabs while preserving relative order, and appear across all Spaces.
+   - **Pinning:** Pinned tabs are always kept grouped before unpinned tabs while preserving relative order, and appear across normal Spaces as shared shortcuts. Each Space opens its own instance. Private tabs cannot become shared pins.
    - **Drag-and-Drop Reordering:** Reordering is permitted within the pinned group or within the unpinned group; dragging across the pin boundary is safely ignored (unless explicitly pinned/unpinned).
-   - **Per-Tab History:** Full back/forward history stack (`WKWebView.backForwardList` for real web pages + Start Page entry at index 0).
+   - **Per-Tab History:** Use `WKWebView.backForwardList` for live pages. Maintain the native Start Page boundary separately and test back and forward across it.
 
 4. **Start Page (`src/components/StartPageView.tsx`):**
    - Centered `600pt` container over frosted desktop vibrancy.
@@ -115,206 +91,127 @@ Before writing Swift code, read the files in `src/` and preserve **every visual 
    - Keyboard: `↑` / `↓` wraparound selection, `Enter` executes, `Esc` dismisses.
    - Respects **New Tab Trigger Mode** (`Command Bar` mode opens the modal with `openInNewTab = true` when pressing `⌘T` or `+`).
 
-6. **Integrated Frosted Music Player (`src/components/MusicPlayerPopover.tsx`, `⌘M`):**
+6. **Integrated Frosted Music Player (`src/components/MusicPlayerPopover.tsx`, `⇧⌘M`):**
    - **Sidebar Mini-Player:** Compact frosted card (`28pt` square art, title, artist, circular Play/Pause, `2pt` accented progress hairline). Clicking opens full popover.
    - **Full Frosted Popover (`380pt`):**
      - Header: `Now Playing` + live 3-bar equalizer when playing + close `×`.
      - Hero row: `84pt` square album art + bold title + `Artist · Album` + source label (`Ambient Focus` / `Local Audio` / `Tab Media`).
      - Interactive timeline scrubber + `tabular-nums` elapsed (`0:46`) & remaining (`-2:56`).
-     - Transport row: Mute + volume slider on left; Previous, `40pt` circular accented Play/Pause (high-contrast foreground guaranteed across all 5 palettes!), Next in center; `⌘M` hint on right.
+     - Transport row: Mute + volume slider on left; Previous, `40pt` circular accented Play/Pause (high-contrast foreground guaranteed across all 5 palettes!), Next in center; `⇧⌘M` hint on right.
      - **Up Next Queue:** Clickable tracks with `26pt` square art, title, artist, and `tabular-nums` duration + "+ Add Local Music" action.
-     - Ships the 4 offline ambient synth presets (*Glass Horizon* Dmaj9 `[146.83, 220.0, 277.18, 329.63] Hz`, *Alabaster Light* Gmaj7 `[196.0, 246.94, 293.66, 369.99] Hz`, *Optical Drift* Cmaj9 `[130.81, 196.0, 246.94, 293.66] Hz`, *Midnight Silk* Fm7 `[174.61, 207.65, 261.63, 311.13] Hz`) AND bridges live WebKit tab media!
+     - Ships the 4 offline ambient synth presets (*Glass Horizon* Dmaj9 `[146.83, 220.0, 277.18, 329.63] Hz`, *Alabaster Light* Gmaj7 `[196.0, 246.94, 293.66, 369.99] Hz`, *Optical Drift* Cmaj9 `[130.81, 196.0, 246.94, 293.66] Hz`, *Midnight Silk* Fm7 `[174.61, 207.65, 261.63, 311.13] Hz`) and controls supported WebKit media.
 
----
+## 3. Engineering contracts
 
-## 3. Core Technical Integration Blueprints (Zero-Guessing Contracts)
+### A. Navigation, Spaces and lifetime
 
-These four engineering contracts eliminate the trickiest macOS SwiftUI + WebKit bugs before a single line is written.
+The default Space and every new Space get a stable UUID from the first implementation. Engineering, Design and Reading are seed names. Reuse `WKWebsiteDataStore(forIdentifier:)` per persistent UUID. Construct the configuration before the first navigation. Never move a live view between browsing identities. Keep the UUID mapping stable when Phase 3 migrates seed metadata to SQLite.
 
-### Contract A — Zero-Reload Side ↔ Top Switching (`WebViewRegistry` + `WebViewHostNSView`)
-**The Trap:** In SwiftUI, toggling between `HStack { Sidebar; WebView }` and `VStack { TopBar; WebView }` changes the structural view identity of `WebView`, which normally destroys and recreates `NSViewRepresentable` (reloading the active webpage and killing audio!).
+Use a main-actor registry keyed by immutable tab identity with an owning Space or private session. Keep one stable host where practical. If SwiftUI recreates the host, reattach the same view, replace constraints once and preserve first responder. Never call load during a layout update. An old host must not detach a view already moved elsewhere. Closing removes observers, delegates, handlers, pending work and registry entries. Recover from WebKit process termination with a visible reload choice. Never resubmit forms automatically.
 
-**The Mandatory Solution:**
-1. Store every live `WKWebView` in a `@MainActor final class WebViewRegistry` dictionary (`private var views: [UUID: WKWebView] = [:]`).
-2. `WebViewContainer: NSViewRepresentable` returns a lightweight container `NSView` (`WebViewHostView`). In `updateNSView(_ hostView: WebViewHostView, context:)`:
-   - Look up `let targetWebView = registry.webView(for: activeTab)`.
-   - If `hostView.subviews.first !== targetWebView`: remove `targetWebView` from any previous superview (without destroying it!), remove old subviews from `hostView`, add `targetWebView` with Auto Layout edges pinned to `hostView` (`translatesAutoresizingMaskIntoConstraints = false`).
-3. Result: Flipping **"Move Tabs to Top"** in Settings (`⌘,`) reparents the exact live `WKWebView` in **< 2 ms** with **zero page reload, zero scroll jump, and zero audio stutter**.
+Use Foundation URL components for navigation. Accept valid HTTP(S) URLs, preserve ports, paths, queries and fragments, recognize bare multilevel domains, IPv4, bracketed IPv6 and localhost with ports. Prefer HTTPS for bare Internet hosts. For an explicit bare loopback host and port, default to HTTP unless the user specifies HTTPS. Keep explicit loopback URLs local. Treat ordinary free text as a search only on submit. Reject malformed explicit URLs, credential-bearing URLs and disallowed schemes without forwarding them to search. Do not implement the demo keyword routes or demo favorites. Supply six editable slots. Default search uses https://duckduckgo.com/ with a single encoded q query item. Optional Startpage, Brave, Ecosia, Google and user-defined HTTPS templates must be user-selected and locally validated. Never upload keystrokes.
 
-### Contract B — GRDB.swift v7 SQLite WAL + FTS5 Schema (`Sources/Storage/BrowserDatabase.swift`)
-Use `DatabasePool` (WAL mode) with these exact initial tables and FTS5 sync triggers:
+Only consider hibernating unpinned background tabs after 15 minutes. Defer automatic eviction until tests demonstrate protection for media, capture, downloads, unsaved forms and active authentication. When activity is uncertain retain the tab. Restore interaction state on a best-effort basis within the same identity. Explicitly identify reloads. No eviction as a side effect of layout switching.
+
+### B. Storage and search
+
+Use GRDB DatabaseMigrator and a DatabasePool in the sandbox's Application Support directory. Verify WAL and enable foreign keys on every connection before transactions. Use async reads and writes away from the main actor. The following initial schema applies only to normal browsing. A NULL saved URL means the native Start Page. A linked pin uses its global order. A shared shortcut carries no cookies or page state. Prompt before sharing a pin across normal Spaces. Store the intended clean destination only and never share sign-in callbacks or session links.
 
 ```sql
+PRAGMA foreign_keys = ON;
 CREATE TABLE spaces (
-    id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    dotColorHexDark TEXT NOT NULL,
-    dotColorHexLight TEXT NOT NULL,
-    sortOrder INTEGER NOT NULL
+  id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL,
+  dotColorHexDark TEXT NOT NULL, dotColorHexLight TEXT NOT NULL,
+  sortOrder INTEGER NOT NULL
 );
-
+CREATE TABLE global_pins (
+  id TEXT PRIMARY KEY NOT NULL, url TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL, sortOrder INTEGER NOT NULL
+);
 CREATE TABLE saved_tabs (
-    id TEXT PRIMARY KEY,
-    spaceId TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
-    title TEXT NOT NULL,
-    url TEXT NOT NULL,
-    isPinned INTEGER NOT NULL DEFAULT 0,
-    sortOrder INTEGER NOT NULL,
-    lastActiveAt REAL NOT NULL
+  id TEXT PRIMARY KEY NOT NULL,
+  spaceId TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
+  pinId TEXT REFERENCES global_pins(id) ON DELETE SET NULL,
+  title TEXT NOT NULL, url TEXT, sortOrder INTEGER NOT NULL,
+  lastActiveAt REAL NOT NULL, UNIQUE(spaceId, id), UNIQUE(spaceId, pinId)
 );
-
+CREATE TABLE selected_tabs (
+  spaceId TEXT PRIMARY KEY NOT NULL, tabId TEXT NOT NULL,
+  FOREIGN KEY(spaceId, tabId) REFERENCES saved_tabs(spaceId, id) ON DELETE CASCADE
+);
+CREATE TABLE session_state (
+  singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
+  activeSpaceId TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE
+);
 CREATE TABLE history_entries (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    url TEXT NOT NULL UNIQUE,
-    title TEXT NOT NULL,
-    visitCount INTEGER NOT NULL DEFAULT 1,
-    lastVisitedAt REAL NOT NULL
+  id INTEGER PRIMARY KEY, spaceId TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
+  url TEXT NOT NULL, title TEXT NOT NULL, visitCount INTEGER NOT NULL DEFAULT 1,
+  lastVisitedAt REAL NOT NULL, UNIQUE(spaceId, url)
 );
-
-CREATE VIRTUAL TABLE history_fts USING fts5(
-    title, url, content='history_entries', content_rowid='id', tokenize='unicode61'
-);
-
-CREATE TRIGGER history_ai AFTER INSERT ON history_entries BEGIN
-    INSERT INTO history_fts(rowid, title, url) VALUES (new.id, new.title, new.url);
-END;
-CREATE TRIGGER history_au AFTER UPDATE ON history_entries BEGIN
-    INSERT INTO history_fts(history_fts, rowid, title, url) VALUES('delete', old.id, old.title, old.url);
-    INSERT INTO history_fts(rowid, title, url) VALUES (new.id, new.title, new.url);
-END;
-CREATE TRIGGER history_ad AFTER DELETE ON history_entries BEGIN
-    INSERT INTO history_fts(history_fts, rowid, title, url) VALUES('delete', old.id, old.title, old.url);
-END;
-
 CREATE TABLE bookmarks (
-    id TEXT PRIMARY KEY,
-    title TEXT NOT NULL,
-    url TEXT NOT NULL UNIQUE,
-    isStartFavorite INTEGER NOT NULL DEFAULT 0,
-    sortOrder INTEGER NOT NULL DEFAULT 0,
-    createdAt REAL NOT NULL
+  id INTEGER PRIMARY KEY, spaceId TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
+  title TEXT NOT NULL, url TEXT NOT NULL, isStartFavorite INTEGER NOT NULL DEFAULT 0,
+  sortOrder INTEGER NOT NULL DEFAULT 0, createdAt REAL NOT NULL, UNIQUE(spaceId, url)
 );
-
 CREATE TABLE downloads (
-    id TEXT PRIMARY KEY,
-    filename TEXT NOT NULL,
-    sourceUrl TEXT NOT NULL,
-    destinationPath TEXT NOT NULL,
-    totalBytes INTEGER NOT NULL DEFAULT 0,
-    receivedBytes INTEGER NOT NULL DEFAULT 0,
-    state TEXT NOT NULL, -- 'inProgress' | 'completed' | 'failed' | 'cancelled'
-    startedAt REAL NOT NULL
+  id TEXT PRIMARY KEY NOT NULL, spaceId TEXT NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
+  filename TEXT NOT NULL, sourceOrigin TEXT, destinationBookmark BLOB,
+  totalBytes INTEGER, receivedBytes INTEGER NOT NULL DEFAULT 0, startedAt REAL NOT NULL,
+  state TEXT NOT NULL CHECK(state IN ('inProgress','completed','failed','cancelled'))
 );
+CREATE VIRTUAL TABLE history_fts USING fts5(title, url, tokenize='unicode61');
+CREATE VIRTUAL TABLE bookmark_fts USING fts5(title, url, tokenize='unicode61');
 ```
 
-### Contract C — Leak-Free WebKit Media Bridge (`media-bridge.js` + `WeakScriptMessageHandler`)
-1. **Leak Prevention:** Never register `self` directly in `userContentController.add(self, name: "mediaBridge")`. Always wrap in:
-   ```swift
-   final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
-       weak var delegate: WKScriptMessageHandler?
-       init(_ delegate: WKScriptMessageHandler) { self.delegate = delegate }
-       func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-           delegate?.userContentController(controller, didReceive: message)
-       }
-   }
-   ```
-   And explicitly call `webView.configuration.userContentController.removeScriptMessageHandler(forName: "mediaBridge")` inside `WebViewRegistry.destroy(tabId:)` when closing a tab.
-2. **JS Message Schema (`Resources/Scripts/media-bridge.js`):**
-   - Observes `play`, `pause`, `volumechange`, `timeupdate` (throttled to 1 Hz) on `<audio>` and `<video>` elements + `navigator.mediaSession.metadata`.
-   - Posts JSON to `window.webkit.messageHandlers.mediaBridge.postMessage({ playing, muted, title, artist, album, artworkUrl, currentTime, duration })`.
-   - Exposes `window.__sequoiaMedia = { togglePlay(), setMuted(bool), seek(seconds) }` so the tab's mute button and the frosted Music Player Popover control web media cleanly.
+**Index maintenance is part of every write.** Keep table and index mutations in the same GRDB writer transaction. After inserting or updating a history entry or bookmark, obtain the actual integer id, delete its previous FTS row, then insert (rowid, title, url) with the same id. Delete index entries before deleting their source rows, including Space deletion, retention cleanup and privacy clearing. Avoid trigger-dependent virtual table writes. Never globally enable trusted schema to repair a failure. Rebuild each index from its own base table on initial backfill or recovery, within a transaction.
 
-### Contract D — Full Keyboard Shortcut Matrix (Registered via AppKit/SwiftUI `Commands`)
-Register all shortcuts at the menu/command level so webpage `<input>` focus never hijacks browser navigation:
+Use two fixed, parameterized MATCH queries. Join each FTS rowid to the matching source id and filter by active spaceId **before** ordering and limiting. Build literal prefix patterns from bounded tokens, escape embedded double quotes by doubling them and bind the finished pattern as one SQL parameter. Put the prefix star outside each quoted token. Never pass raw address-bar text to MATCH. For empty or punctuation-only input skip FTS. Cancel stale results. Merge, prefer matching open tabs over bookmarks and history, and deduplicate exact URLs within the current identity. Private queries bypass persistent indexes.
+
+Persist normal tab order, pins, selected tabs and active Space atomically. Upsert by stable id, clean obsolete rows, restore selected tabs last, and validate all references. Load only the foreground page immediately. Preserve settings in local preferences. Do not persist POST bodies, page scripts or authentication callback secrets. For corrupt data preserve the original database and offer recovery or an empty temporary session. Test failed migrations and rollback.
+
+### C. Media
+
+Use AVAudioEngine and AVAudioSourceNode with preallocated render state and safe parameter transfer. Use AVPlayer for selected local audio and async AVURLAsset metadata. Filter with `UTType.audio` or `UTType(filenameExtension: "flac", conformingTo: .audio)` and test real playback. Support mp3, m4a, wav and flac when decodable. Report unsupported or protected files clearly. Own system remote commands only while appropriate and remove them on teardown.
+
+Prefer public WebKit playback APIs. For supported HTML media use an isolated WKContentWorld and a weak, main-actor script handler per view. Validate the originating frame, security origin, active document, identity, payload types, bounded text, finite times and duration before accepting events. Rate-limit progress to 1 Hz. Use typed arguments for play, pause, mute and seek. Remove the handler in the same content world on teardown. Never expose privileged page globals. No automatic artwork fetch from arbitrary URLs. Cross-origin frames, protected content, Web Audio and unsupported metadata need honest unavailable controls. See [privacy](PRIVACY.md).
+
+### D. Keyboard commands
+
+Install commands at the window or menu level. Preserve native text input, system shortcuts and accessibility. Test focus inside webpages, sheets and address fields.
+
 
 | Shortcut | Action | Notes |
 | :--- | :--- | :--- |
 | `⌘T` | New Tab | Opens Start Page OR Spotlight Command Bar depending on `newTabMode` |
 | `⌘W` | Close Active Tab | Selects nearest neighbor; last tab spawns clean Start Page |
-| `⇧⌘T` | Reopen Last Closed Tab | Maintains bounded 25-entry closed-tab stack |
-| `⇧⌘N` | New Private Tab | Uses `WKWebsiteDataStore.nonPersistent()` |
+| `⇧⌘T` | Reopen Last Closed Tab | Up to 25 normal tabs per Space, in memory only |
+| `⇧⌘N` | New Private Tab | Isolated private session, nonpersistent store |
 | `⌘K` | Toggle Command Bar | Fuzzy open tabs + FTS5 history/bookmarks + URL + actions |
 | `⌘L` | Focus Address Bar | Selects full URL cleanly |
 | `⌘B` | Toggle Sidebar Collapse | Collapses/expands 216pt Vertical Sidebar |
 | `⌘,` | Toggle Settings Sheet | Houses the flagship **"Move Tabs to Top"** toggle |
-| `⌘M` | Toggle Music Player | Opens/closes frosted Now Playing popover |
+| `⇧⌘M` | Toggle Music Player | Opens/closes frosted Now Playing popover |
 | `⌘R` / `⇧⌘R` | Reload / Hard Reload | `reload()` / `reloadFromOrigin()` |
 | `⌘[` / `⌘]` | Back / Forward | Also supported via native 2-finger trackpad swipe |
 | `⌘F` | Find in Page | Native `WKWebView.find(_:configuration:)` bar |
 | `⌘+` / `⌘-` / `⌘0` | Page Zoom In / Out / Reset | Adjusts `WKWebView.pageZoom` cleanly |
 | `⌘1`–`⌘9` | Switch to Tab 1–9 | `⌘9` jumps to last tab |
 | `⌃Tab` / `⌃⇧Tab` | Next / Previous Tab | Cycles tabs within active Space |
+| `⌘M` | Minimize | Preserve the macOS default |
+| `⌘D` | Bookmark | Normal tabs only |
 
----
+## 4. Development sequence
 
-## 4. Antigravity 6-Phase Execution Playbook
+Implement one phase at a time using [the matching prompt](ANTIGRAVITY_PROMPTS.md). [Testing](TESTING.md) defines the acceptance criteria.
 
-Execute strictly one phase at a time following the multi-agent ownership rules in `AGENT.md`. **Do not start Phase N+1 until Phase N compiles cleanly with Swift 6 strict concurrency, passes `xcodebuild test -project SequoiaBrowser.xcodeproj -scheme SequoiaBrowser -destination 'platform=macOS,arch=arm64'`, and satisfies its Exit Gate.**
+| Phase | Deliverable |
+| --- | --- |
+| 0 | Solo scaffold, hosted smoke test, local signing and launch |
+| 1 | Real navigation, minimal bar, stable host, tab lifecycle and isolated Space identities |
+| 2 | All three layouts, settings, Start Page and in-memory commands |
+| 3 | GRDB, private sessions, downloads, bookmarks, restore, zoom and find |
+| 4 | Native WebKit content rules, Space management and optional domain scripts |
+| 5 | Ambient, local and supported web media |
+| 6 | Local Release verification, resource profiling and owner trial |
 
-### Phase 0 — Prototype Audit & Project Scaffolding
-1. Inspect `AGENT.md`, `OPEN_SOURCE_STACK_AND_SETUP.md`, `src/lib/designSpec.ts`, `src/lib/browserEngine.ts`, and `src/components/*`.
-2. Create `native/project.yml` (exact spec from `OPEN_SOURCE_STACK_AND_SETUP.md` §5), `native/Resources/SequoiaBrowser.entitlements`, `native/Resources/Info.plist`, and `native/.swiftlint.yml`.
-3. Generate `native/Resources/AppIcon.icns` from the exported prototype SVG logo via `resvg` + `iconutil`.
-4. **Exit Gate:** `cd native && xcodegen generate && xcodebuild test -project SequoiaBrowser.xcodeproj -scheme SequoiaBrowser -destination 'platform=macOS,arch=arm64' CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO` passes with 0 errors and 0 Swift 6 concurrency warnings.
-
-### Phase 1 — Core Window, Stable `WKWebView` Registry & Tab Engine
-1. Build `BrowserWindowController` (`.fullSizeContentView`, `titlebarAppearsTransparent = true`, `12pt` continuous corners, `NSVisualEffectView` backing).
-2. Build `Models.swift`, `URLResolver.swift`, `TabStore.swift`, and `WebViewRegistry.swift` (implementing Contract A + `WKNavigationDelegate` + `WKUIDelegate` including OAuth-safe `createWebViewWith` preserving the passed `WKWebViewConfiguration`, native JS `alert`/`confirm`/`prompt`, and `runOpenPanelWith`).
-3. Implement background tab hibernation: unpinned inactive tabs idle >15 min (and not playing audio) capture state & release their `WKWebView`; clicking restores seamlessly.
-4. Port unit tests from `src/lib/browserEngine.test.ts` into `Tests/CoreTests/TabStoreTests.swift` and `URLResolverTests.swift`.
-5. **Exit Gate:** Cold launch <400 ms; real websites (Apple Docs, GitHub, YouTube, `http://localhost`) render smoothly; `⌘T`, `⌘W`, `⇧⌘T`, `⌘L`, `⌘R`, Back/Forward, and trackpad swipe all work; `xcodebuild test` passes 100%.
-
-### Phase 2 — Dual Layouts, Settings "Move Tabs to Top" Toggle, Start Page & `⌘K` Command Bar
-1. Build `DesignTokens.swift` and `BrandMarkView.swift` (all 5 palettes, 3 vibrancy presets, 3 corner radii, 4 geometric brand marks, Light/Dark pairs).
-2. Build `BrowserShellView`, `VerticalSidebarView`, `CompactTopBarView`, and `ClassicTopBarView` backed by `WebViewHostView` (Contract A).
-3. Build `SettingsSheetView` (`⌘,`) featuring the prominent **"Move Tabs to Top"** toggle switch, Side/Top buttons, Compact/Classic selector, New Tab Trigger mode, Start Page Clock toggle, and full Appearance customization.
-4. Build `StartPageView` (zero-clutter 600pt layout with 6 customizable favorite tiles) and `CommandPaletteView` (`⌘K` fuzzy switcher with deduplication + keyboard navigation).
-5. **Exit Gate:** Start playing a YouTube video, open Settings (`⌘,`), flip **"Move Tabs to Top"** ON → switch Compact ↔ Classic → flip OFF back to Side Bar. Confirm **0 page reloads, 0 audio hiccups, 0 lost tabs**, and crisp contrast in both Light and Dark Mode.
-
-### Phase 3 — GRDB v7 SQLite Persistence, Downloads, Find-in-Page & Private Tabs
-1. Implement `BrowserDatabase.swift` with GRDB v7 `DatabasePool` WAL + FTS5 schema (Contract B) and unit tests (`BrowserDatabaseTests.swift`).
-2. Wire live history recording (skipped for Private tabs!), bookmarks, customizable Start Page favorites, and full crash-safe Session Restore on launch.
-3. Connect `CommandSearchEngine` to FTS5 history & bookmarks (<10 ms query latency).
-4. Implement `WKDownloadDelegate` + frosted `DownloadsPopoverView`, Find-in-Page (`⌘F`), Page Zoom (`⌘+`/`⌘-`/`⌘0`), and Private Tabs (`⇧⌘N` using `.nonPersistent()`).
-5. **Exit Gate:** Quit and relaunch app → tabs, pinned tabs, and Spaces restore accurately; `⌘K` returns instant FTS5 matches; downloads save cleanly to `~/Downloads`; Private tab leaves 0 rows in `history_entries`.
-
-### Phase 4 — Native C++ Ad Blocker (`WKContentRuleList`) & Isolated Spaces
-1. Build `scripts/build-blocklist.mjs` and commit validated `Resources/ContentBlockers/default-rules.json` (EasyList + EasyPrivacy + Peter Lowe's list, <140k WebKit-safe rules).
-2. Implement `ContentBlockerService` compiling & caching rules asynchronously via `WKContentRuleListStore`, plus a one-click per-site shield toggle in the URL bar.
-3. Wire `WKWebsiteDataStore(forIdentifier: space.id)` per Space (`Engineering`, `Design`, `Reading` + user-created Spaces) so logins/cookies stay isolated per Space.
-4. Add optional free **Userscripts** support (`WKUserScript` injection per domain).
-5. **Exit Gate:** Heavy ad-laden pages load measurably faster with ads blocked; signing into a site in Space A does not share session cookies in Space B.
-
-### Phase 5 — Integrated Frosted-Glass Music Player (`⌘M`)
-1. Implement `MusicPlayerService` combining:
-   - Lock-free `AVAudioEngine` + `AVAudioSourceNode` ambient focus synth (exact 4 chord presets from `src/lib/musicPlayer.ts`, zero audio-thread allocations/locks)
-   - Local audio file playback (`AVPlayer` + `NSOpenPanel` for `.mp3`/`.m4a`/`.flac`/`.wav` + `AVURLAsset` artwork/metadata)
-   - WebKit `media-bridge.js` (`WKUserScript` + `WeakScriptMessageHandler`, Contract C) driving live tab equalizer bars, per-tab mute, and remote playback control of YouTube/SoundCloud/Bandcamp tabs
-   - macOS `MPNowPlayingInfoCenter` + `MPRemoteCommandCenter` media keys.
-2. Build `SidebarMiniPlayerView` and `MusicPlayerPopoverView` (`⌘M`) with palette-aware Play button contrast, `tabular-nums` timestamps, scrubber, volume slider, and Up Next queue.
-3. Port unit tests from `src/lib/musicPlayer.test.ts` into `Tests/CoreTests/MusicPlayerTests.swift`.
-4. **Exit Gate:** Ambient synth plays smoothly with zero clicks/pops; local MP3/FLAC plays with metadata; active YouTube tab appears in the player & responds to Play/Pause/Mute; MacBook media keys control playback cleanly.
-
-### Phase 6 — Performance Profiling, Hardening & Release Packaging
-1. Run `swiftformat .` and `swiftlint --strict` (must pass with 0 errors).
-2. Profile Release `arm64` build in **Xcode Instruments**:
-   - *App Launch:* verify cold start **< 400 ms**.
-   - *Allocations & Leaks:* open and close **30 heavy tabs** → verify **0 leaked `WKWebView` / `WKScriptMessageHandler` instances** and idle RAM **< 120 MB**.
-   - *Energy Log:* verify minimal idle CPU (<1%) on fanless M4 MacBook Air.
-3. Build, ad-hoc sign (`codesign --force --deep --sign -`), verify `.app` size **< 20 MB**, and package `build/SequoiaBrowser-arm64.dmg` via `create-dmg`.
-
----
-
-## 5. Final Acceptance Checklist (Definition of Done)
-
-Antigravity must verify and check off **every single item** before declaring the browser complete:
-
-- [ ] **100% Free & Open-Source Audit:** Zero paid packages, zero paid API keys, zero telemetry, builds with free local ad-hoc signing (`CODE_SIGN_IDENTITY = "-"`).
-- [ ] **Performance Budgets Met:** Cold launch <400 ms, `.app` bundle <20 MB, idle RAM <120 MB, tab switch <16 ms, 0 memory leaks across 30 open/close tabs.
-- [ ] **Prototype Visual Parity:** Exact macOS Sequoia frosted glass (`.ultraThinMaterial`), `12pt` continuous window corners, all 5 palettes, 3 vibrancy presets, 3 corner radii, 4 vector brand marks, crisp Light & Dark contrast.
-- [ ] **Settings Side ↔ Top Toggle (`⌘,`):** Toggling **"Move Tabs to Top"** moves all open & pinned tabs seamlessly between Vertical Sidebar and Compact/Classic Top Bar with **zero page reload**.
-- [ ] **Real Web Browsing Completeness:** HTTPS + `http://localhost` (ATS configured), OAuth popups (`createWebViewWith` preserving configuration), downloads manager, Find-in-Page (`⌘F`), Zoom, trackpad swipe gestures, fullscreen video, session restore, Private tabs (`⇧⌘N`).
-- [ ] **Spotlight Command Bar (`⌘K`):** <10 ms fuzzy search across open tabs (deduplicated), SQLite FTS5 history/bookmarks, direct URL/search, and browser commands via keyboard.
-- [ ] **Frosted Music Player (`⌘M`):** Sidebar mini-player + Top bar indicator + full frosted popover controlling ambient synth, local audio files, and live WebKit tab media + macOS media keys.
-- [ ] **Native Ad Blocking & Spaces:** Compiled `WKContentRuleList` blocks ads/trackers in C++; each Space isolates cookies via `WKWebsiteDataStore`.
-- [ ] **All Automated Tests Green:** `xcodebuild test` passes 100% of Core, Storage, Music, and Integration Leak tests; `swiftlint --strict` passes with 0 errors.
+A phase ends with evidence and a review stop. Personal readiness requires safe browsing, working workflows, documented compatibility limits and owner acceptance. Distribution is a separate future decision.
