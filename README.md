@@ -4,6 +4,12 @@ A personal browser for one Apple Silicon Mac. The first milestone is an app you 
 
 **Status** — This repository contains a React design prototype, brand assets and the native build plan. The Swift app starts in Phase 0. The prototype simulates websites. Never enter credentials in it.
 
+## Reuse proven work
+
+Start each feature with [the reuse policy](AGENTS.md#reuse-before-implementation) and [the project shortlist](THIRD_PARTY_NOTICES.md#project-shortlist). Prefer maintained, well-tested free open-source software for common browser tasks. Keep the native WebKit foundation and the original Sequoia design. Use a library for its behavior and render the result in our controls. Evaluate compatibility before adding a dependency.
+
+For example, Phase 2 can test an existing fuzzy search library while keeping the command palette identical. Phase 3 uses GRDB and SQLite FTS5 for local persistence. Each phase review explains what was reused, what needed custom code and why.
+
 ## Start in Antigravity
 
 1. Open the repository root on the Mac. If you need a checkout, use `git clone https://github.com/Harshkhurdi/browser-.git` and open `browser-`. Preserve existing work in any checkout.

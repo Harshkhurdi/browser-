@@ -11,6 +11,12 @@ This is an implementation contract. Verify the behavior before describing it as 
 | Media, titles, artwork, favicons | Keep scoped and clear on removal | No persistent caches, external artwork requests or app-published Now Playing metadata |
 | Site exceptions and permissions | Persist only deliberate choices by origin and Space | Session memory only, start with no inherited approvals |
 
+## Reused components
+
+Screen every [candidate](THIRD_PARTY_NOTICES.md#project-shortlist) for network calls, analytics, cloud defaults, disk caches, log files and shared state. Run it with synthetic data in two normal Spaces and a fresh private session. Compare filesystem writes, app-owned preferences and outbound requests with a run that omits the component. Include background tasks and late callbacks after closing the session.
+
+Prefer on-device processing. Pass scoped values through an adapter, clear private state on disposal and keep remote suggestions disabled. Reject components whose required telemetry, global cache or retention behavior violates this table. Never send personal browsing data to an upstream issue tracker, hosted test service or package author.
+
 ## Lifecycle
 
 Decide the browsing context before creating a WebKit configuration or starting navigation. Use [identified stores](https://developer.apple.com/documentation/webkit/wkwebsitedatastore/init(foridentifier:)) for normal Spaces and [nonpersistent stores](https://developer.apple.com/documentation/webkit/wkwebsitedatastore/nonpersistent()) for private sessions. Popups inherit context. Never convert a private tab into a normal tab by moving the view.

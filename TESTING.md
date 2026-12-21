@@ -4,6 +4,13 @@ Run [the documented build and test commands](OPEN_SOURCE_STACK_AND_SETUP.md#buil
 
 **Evidence rule** — Each required check needs an observed result. Mark blocked or untested items explicitly. A compiler error, concurrency warning, missing test suite, security failure or loss of user data stops advancement. A temporary website outage is separate from a failing local fixture. Review outstanding risks with the owner before the next phase.
 
+## Reuse checks in every phase
+
+- Read [the decision rules](AGENTS.md#reuse-before-implementation). Start with upstream tests and published behavior for the exact candidate version. Review the test runner, fixtures and scripts before executing them on the Mac. Run applicable tests locally. Record which suite ran, its revision and any unsupported cases. Keep attribution when importing test code or fixtures.
+- Add a small contract test through the app adapter for the actual user workflow, a failure path and a privacy boundary. Compare behavior on the same fixtures across candidates. Check the full app with the selected implementation and confirm removal or rollback is possible.
+- For visual work, reuse deterministic image or view snapshot tooling when suitable. Fix the OS, scale, window size, theme, time and synthetic data. Compare against reviewed Sequoia references. Never automatically accept new snapshots or substitute an upstream theme. Check playback, keyboard behavior and view identity separately.
+- Run a clean build after every dependency change. Confirm that test tools stay out of the Release bundle, no paid key is required, no unrequested network traffic starts, and no private data reaches logs. Test unavailable inputs, malformed data and offline fallback for generated rule sets.
+
 ## Phase 0 · Toolchain and window
 
 - Generate the project from a clean checkout. Confirm the shared scheme lists the test target. Run at least one test importing the app and checking a real value. Verify a locally signed Release bundle, sandbox, icon status and window launch. Quit and reopen with no network.
@@ -51,4 +58,4 @@ Re-run all prior gates from a clean local build, [site checks](COMPATIBILITY.md)
 
 ## Review handoff
 
-For each phase provide a short result table with check, expected behavior, actual behavior and evidence. Include changed files, build and test totals, exact remaining blockers, how to reproduce, and where to launch the app. Share only redacted evidence.
+For each phase provide a short result table with check, expected behavior, actual behavior and evidence. Include the reuse decision, exact upstream revision, license and notice paths for new imports, alternatives ruled out, remaining custom work, changed files, build and test totals, exact remaining blockers, how to reproduce, and where to launch the app. Share only redacted evidence.

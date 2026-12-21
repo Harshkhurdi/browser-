@@ -146,10 +146,20 @@ Verify the window responds, quit normally and reopen from Finder. When the owner
 
 ## Dependencies by phase
 
-- Phases 0–2 use system frameworks. No third-party Swift package, hosting, API key or npm step.
+Follow [the reuse policy](AGENTS.md#reuse-before-implementation). The [project shortlist](THIRD_PARTY_NOTICES.md#project-shortlist) is a starting point. Keep Phase 0 reproducible with Xcode and XcodeGen alone. Starting in Phase 1, add a compatible free package whenever it solves the feature better than the existing implementation. Avoid duplicate packages that solve the same problem.
+
+1. Compare a project's supported stable release with the built-in capability and the strongest practical alternative. Check license files, tagged manifests including version-specific manifests, release activity, tests, dependencies, advisories and cost. Use the existing toolchain without requiring a macOS upgrade.
+2. For Swift packages, put the exact version or immutable revision in the XcodeGen spec. Attach only the required product to its consuming target. Keep test dependencies in SequoiaBrowserTests and tooling outside the app. Review plugins, macros and build scripts before allowing execution. Avoid manual edits to the generated project.
+3. Run generation, dependency resolution, clean Debug tests and a Release build. Review the lockfile diff, record the resolved revision and keep Package.resolved in version control. A first dependency fetch can require the network. After caching, test a rebuild and app startup offline. No runtime package fetches or paid accounts.
+4. Prefer a maintained package over a source copy. When an isolated source import is justified, keep the original license and required notices, document the upstream revision and local changes, and keep the adapter separate. Confirm no upstream app identifiers, team entitlements, fonts, update feeds or branding enter the build.
+5. For upgrades, repeat these checks and retain the previous working revision for rollback. Update [adoption records](THIRD_PARTY_NOTICES.md#adoption-records) in the same change.
+
+### Phase choices
+
+- Phase 0 uses XcodeGen. Phases 1 and 2 evaluate reusable tab, matching and test modules. The design prototype requires no npm step for native development.
 - In Phase 1 test HTTPS and loopback first. If a local networking ATS exception is needed, scope it to local access. If ordinary HTTP browsing is required, evaluate [NSAllowsArbitraryLoadsInWebContent](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowsarbitraryloadsinwebcontent) for web content only. Preserve URLSession defaults. Show insecure state and never bypass a TLS failure.
 - For uploads, downloads and local music, add `com.apple.security.files.user-selected.read-write` when implementing user-selected files. Use open/save panels, scope access to the selection and balance security-scoped access. See [Apple's sandbox guide](https://developer.apple.com/documentation/xcode/configuring-the-macos-app-sandbox).
-- Phase 3 adds [GRDB v7.12.1](https://github.com/groue/GRDB.swift/releases/tag/v7.12.1) as the only external Swift package. The manifest uses Swift tools 6.1. Add the following top-level entry, then add `- { package: GRDB, product: GRDB }` to the app target's dependencies. Regenerate and resolve with Xcode. Commit the generated `Package.resolved` and verify the exact revision on a fresh build. First resolution needs network access. Keep native browsing functional without a DB server.
+- Phase 3 adds [GRDB v7.12.1](https://github.com/groue/GRDB.swift/releases/tag/v7.12.1) for persistence. The manifest uses Swift tools 6.1. Add the following top-level entry, then add `- { package: GRDB, product: GRDB }` to the app target's dependencies. Regenerate and resolve with Xcode. Commit the generated `Package.resolved` and verify the exact revision on a fresh build. First resolution needs network access. Keep native browsing functional without a DB server.
 
 ```yaml
 packages:
@@ -158,5 +168,5 @@ packages:
     exactVersion: "7.12.1"
 ```
 
-- Phase 4 uses bundled, project-authored WebKit rules. No converter download on launch. Phase 5 uses AVFoundation and MediaPlayer. Phase 6 uses Instruments. SwiftLint and SwiftFormat are optional local checks. Restrict them to the native sources and tests, and report which checks ran.
+- Phase 4 evaluates maintained filter sources and offline conversion under [the blocking requirements](SECURITY.md#offline-blocking). Phase 5 checks AudioKit alongside AVFoundation and MediaPlayer. Phase 6 reuses Instruments and proven test tools. SwiftLint and SwiftFormat are optional local checks. Restrict them to the native sources and tests, and report which checks ran.
 - If distribution is requested later, plan it separately. Do not package a DMG, provision Developer ID, build an updater or enable external releases for personal testing.

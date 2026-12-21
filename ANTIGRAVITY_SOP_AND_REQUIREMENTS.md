@@ -4,6 +4,19 @@
 
 Deliver a personal, locally signed arm64 macOS app. The React project is the visual reference. Native navigation, sandboxing and privacy follow the contracts below even when the prototype differs. See [setup](OPEN_SOURCE_STACK_AND_SETUP.md), [agent ownership](AGENTS.md) and [acceptance tests](TESTING.md). No commercial release work.
 
+### Implementation choices
+
+Apply [reuse before implementation](AGENTS.md#reuse-before-implementation) to each engineering contract. Check the [phase candidates](THIRD_PARTY_NOTICES.md#project-shortlist) and current upstream alternatives. The contracts specify observable behavior, safety and platform boundaries. A compatible open-source implementation can satisfy a contract through a small adapter. Use upstream tests and add cases for this browser's requirements.
+
+| Contract | Reuse first | Sequoia-specific work |
+| --- | --- | --- |
+| A · Navigation | WebKit delegates, Foundation parsing, tested tab algorithms and URL test cases | Identity per Space, exact URL policy, pinned groups and the stable view host |
+| B · Storage | GRDB migrations, pool and transactions, SQLite FTS5 and supported query helpers | Schema, active Space, private exclusions, merge order and restore rules |
+| C · Media | AVPlayer, AVAudioEngine, WebKit playback APIs and proven audio components for remaining gaps | Presets, command ownership, privacy checks and the existing player design |
+| D · Commands | AppKit menus, SwiftUI commands and a tested matcher | Focus rules, keyboard bindings, ranking and all visual controls |
+
+Compare against the reference below before accepting any new library. Do not replace our layout or branding with a dependency's sample UI.
+
 ## 2. Visual reference
 
 Keep the original palettes, geometry, music presets and interaction styles. Read `src/lib/designSpec.ts` for both themes and `src/components/BrandLogo.tsx` for in-app paths. Use the checked-in Prism Slash artwork for the Finder icon. The exported SVG and rendered mark have slightly different control points. Compare them at 16, 52 and 512 points and record the intentional difference. Keep the system font stack and 135 ms timing curve (0.16, 1, 0.3, 1). Respect Reduce Motion, Reduce Transparency, keyboard focus, VoiceOver and sufficient contrast on both light and dark backgrounds.

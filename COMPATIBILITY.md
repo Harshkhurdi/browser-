@@ -18,4 +18,10 @@ This matrix starts untested. Record date, macOS build, WebKit version, app commi
 | Financial sites | Public navigation only, no credentials or transactions during development | Untested |
 | Extensions | No Safari or Chrome extension compatibility promised | Outside initial scope |
 
+## Component compatibility
+
+For every new runtime candidate, pick the affected rows above and compare the same fixtures before and after integration. Record the upstream revision, deployment target, Xcode and Swift versions, sandbox permissions, local signing, optional features disabled and results in the phase report. Verify launch on Apple Silicon with the owner's installed macOS. Confirm no mandatory paid service, private dependency or unrequested system upgrade. Repeat after upstream changes.
+
+A third-party browser's feature list is a research lead. Its screenshots and passing tests cannot establish compatibility in Sequoia Browser. Use [the component shortlist](THIRD_PARTY_NOTICES.md#project-shortlist) to find reusable implementations and test their behavior inside our shell.
+
 First prove navigation, persistence, private isolation and downloads with controlled fixtures. Use real sites as separate evidence. Never ask the owner to supply passwords to the agent. Do not automate sensitive actions, defeat provider restrictions or imply Safari parity. Offer an explicit handoff to an installed browser when a site is unsupported, explaining that its session is separate.

@@ -14,9 +14,15 @@ Treat every website, downloaded file, script message and page-provided title as 
 - Optional local scripts require explicit per-site approval, restricted origins, isolated execution, a disable switch and no access to native bridges. No fetched scripts, automatic updates, private-session scripts or wildcard activation. Defer this feature if enforcement cannot be verified.
 - Use the system browser or an appropriate system authentication session for app-owned OAuth when required. Respect [provider policies](https://developers.google.com/identity/protocols/oauth2/policies) for sites that reject embedded browsing. Never work around login restrictions.
 
+## Third-party code
+
+Apply the [reuse policy](AGENTS.md#reuse-before-implementation) before integrating software, build tools, scripts, lists or fixtures. Verify the official owner, release and exact commit. Review licensing, supported platforms, advisories, issue responses, dependency changes, new entitlements and network defaults. Inspect any code that executes during package resolution, compilation or installation. Prefer a verifiable release from the upstream project. Avoid binary-only packages with no reviewable source or reproducible provenance.
+
+Run the first integration against disposable data. Expose only the inputs the feature needs. Never pass a library the complete browsing profile for a single search. Reject public builds that require private entitlements, unsafe WebKit internals, protection bypasses, analytics or unreviewed remote code. For fixes, check upstream patches first, validate the regression locally and keep a path back to a known working revision.
+
 ## Offline blocking
 
-Compile a small original JSON list through [WKContentRuleListStore](https://developer.apple.com/documentation/webkit/wkcontentruleliststore). Include synthetic fixtures and document exactly which real requests the list covers. Use a versioned identifier, validate on the target OS, keep the last known good version and show unavailable status on failure. Never advertise full EasyList coverage for starter rules.
+First evaluate a maintained, licensed WebKit list or reproducible offline conversion of existing filters. Check [the source and converter inventory](THIRD_PARTY_NOTICES.md#project-shortlist) before importing data. Review filter exceptions and unsupported syntax, and record dropped rules. Reject executable scriptlets and unexpected remote resources in this declarative path. Keep a small, verified, project-owned list for offline fallback if the candidate fails review or compilation. Compile the selected JSON through [WKContentRuleListStore](https://developer.apple.com/documentation/webkit/wkcontentruleliststore). Include synthetic fixtures and document exactly which real requests the list covers. Use a versioned identifier, validate on the target OS, keep the last known good version and show unavailable status on failure. Never advertise full EasyList coverage for starter rules.
 
 Prepare rules asynchronously while the local shell opens. When enabled, attach before the first protected request. On a cold cache failure show a retry or explicit continue choice. Scope exceptions to the intended site and Space. Re-evaluate redirects and subsequent navigations. Never leave the entire view unprotected after an exception. Test actual network requests with a controlled fixture.
 
