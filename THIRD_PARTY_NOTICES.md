@@ -1,8 +1,8 @@
 # Dependency and rights inventory
 
-This document distinguishes planned tools, research candidates and actual imports. The first milestone is personal use on one Mac. The GitHub repository is public. Check rights before committing third-party material, even during local development.
+Sequoia Browser's original work is available under the [MIT License](LICENSE). Dependencies, platform frameworks and third-party assets retain their own terms. This inventory separates the components in the native app from development tools and candidates evaluated for future work.
 
-## Planned tools and system components
+## Native components and development tools
 
 | Component | Role and terms |
 | --- | --- |
@@ -10,7 +10,7 @@ This document distinguishes planned tools, research candidates and actual import
 | [Xcode and the Apple SDKs](https://www.apple.com/legal/sla/docs/xcode.pdf) | Apple-licensed tools and system frameworks. Use local signing. No paid membership for this workflow |
 | [WebKit](https://webkit.org/licensing-webkit/) | System WKWebView, WebKit includes LGPL and BSD components. Do not bundle a separate engine |
 | [SQLite](https://www.sqlite.org/copyright.html) | Public-domain system SQLite with FTS5 |
-| [GRDB.swift](https://github.com/groue/GRDB.swift/tree/v7.12.1) | Planned Phase 3 dependency, MIT. Retain its upstream copyright and permission notice with the dependency |
+| [GRDB.swift](https://github.com/groue/GRDB.swift/tree/v7.12.1) | Native runtime dependency, MIT. See the [full notice](#grdbswift-license) below |
 | [XcodeGen](https://github.com/yonaskolb/XcodeGen) | MIT, build tool only |
 | [SwiftLint](https://github.com/realm/SwiftLint), [SwiftFormat](https://github.com/nicklockwood/SwiftFormat) | Optional MIT development tools |
 | [resvg](https://github.com/linebender/resvg) | Optional MPL-2.0 icon rendering tool |
@@ -40,7 +40,39 @@ Use this list to start the [reuse evaluation](AGENTS.md#reuse-before-implementat
 
 ## Adoption records
 
-No native third-party package is recorded as integrated at the planning stage. The lead adds one record here for each adopted package, copied module, test fixture or data set in the same change as adoption. Keep the installed inventory distinct from this shortlist.
+No native runtime third-party Swift package is integrated in Phase 0 (GRDB is deferred to Phase 3). The lead adds one record here for each adopted tool, package, copied module, test fixture, asset, or data set in the same change as adoption. Keep the installed inventory distinct from this shortlist.
+
+### Phase 0 · XcodeGen (Build Tool Only)
+
+- **Identity:** Phase 0; project, shared scheme, Info.plist, and entitlements generation from `native/project.yml`; upstream [https://github.com/yonaskolb/XcodeGen](https://github.com/yonaskolb/XcodeGen); exact installed tag/version `2.49.1` (Homebrew formula `xcodegen` from `https://github.com/yonaskolb/XcodeGen/archive/refs/tags/2.49.1.tar.gz`); affected paths `native/project.yml`, `native/SequoiaBrowser.xcodeproj/`, `native/Config/Info.plist`, `native/Config/SequoiaBrowser.entitlements`; owner: Lead.
+- **Scope:** Build tool only (not linked or bundled into `SequoiaBrowser.app` or `SequoiaBrowserTests.xctest`); no runtime transitive packages and no Xcode build plugins.
+- **Rights:** MIT License (copyright Yonas Kolb and contributors at tag `2.49.1`); build-time invocation only, no upstream source copied into the repository.
+- **Verification:** Evaluated against hand-maintained `.xcodeproj` files and SwiftPM-only executables (SwiftPM cannot natively bundle a macOS `.app` with `Info.plist`, `AppIcon.icns`, sandbox entitlements, and hosted `XCTest` targets cleanly without Xcode project metadata). Free local Homebrew installation; verified on Apple Silicon (`arm64`), macOS 15.6, Xcode 26.3 (`17C529`), macOS SDK 26.2, Swift 6.2.4; zero runtime bundle cost (`SequoiaBrowser.app` is 708 KiB allocated / 712,767 logical bytes) and zero network access during generation, build, test, or launch.
+- **Maintenance:** Homebrew `xcodegen` / GitHub releases; reviewed `2026-12-22`; rollback: retain or regenerate `native/SequoiaBrowser.xcodeproj` from `native/project.yml` or revert the Phase 0 scaffold commit.
+
+### Phase 0 · Finder App Icon Provenance
+
+- **Identity:** Phase 0; Finder/Dock application icon `native/Resources/AppIcon.icns`; generated locally from repository-owned artwork `design-assets/logo-prism-slash.png` (`1024×1024` RGBA PNG) using Apple system tools `sips` and `iconutil`; owner: Lead.
+- **Scope:** App bundle resource (`SequoiaBrowser.app/Contents/Resources/AppIcon.icns`, referenced by `CFBundleIconFile = AppIcon`).
+- **Rights:** Original project artwork checked into `design-assets/`; no third-party icon pack or `resvg` dependency required.
+- **Intentional mark comparison (`16pt`, `52pt`, `512pt`):** `design-assets/logo-prism-slash.svg` (`M44 26L76 26L56 76L24 76Z` + `M59 42L82 42L68 76L45 76Z`, rim stops `0.28/0.04/0.24`) is slightly more inset than the in-app `BrandLogo.tsx` mark (`M44 24L77 24L56 76L23 76Z` + `M59 41L83 41L69 76L45 76Z`, rim stops `0.32/0.06/0.28`) to maintain optical balance inside the macOS Finder squircle at 512pt while keeping 16pt/52pt in-app legibility sharp.
+
+### Phase 3 · GRDB.swift (Runtime Persistence & SQLite FTS5)
+
+- **Identity:** Phase 3 (re-verified in Phase 3.1); local SQLite persistence, WAL DatabasePool, DatabaseMigrator (`v1`–`v3`), transactional FTS5 search indexes, and crash-safe session storage; upstream [https://github.com/groue/GRDB.swift](https://github.com/groue/GRDB.swift); exact tag `v7.12.1`, resolved commit `ba709ef3c4976c5bde0eea7e997d6a7e31ac1c8d`; affected paths `native/project.yml`, `native/SequoiaBrowser.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`, `native/Sources/Storage/`; owner: Lead (dependency & integration), Storage-Privacy (schema & queries).
+- **Scope:** Runtime library (`GRDB` product attached to `SequoiaBrowser` target only); zero transitive external Swift packages and zero build plugins. Uses Apple's system SQLite with FTS5.
+- **Rights:** MIT License (`Copyright (C) 2015-2025 Gwendal Roué`); upstream `LICENSE` verified in resolved checkout `GRDB.swift/LICENSE`; no source modifications.
+- **Verification:** Selected per `OPEN_SOURCE_STACK_AND_SETUP.md` and Storage Contract B over raw C `sqlite3` wrappers or SwiftData/CoreData (which lack direct SQLite FTS5 control, explicit WAL/FK connection hooks, and deterministic corrupt-DB handling). Verified free local resolution under Xcode 26.3 (`17C529`), macOS 15.6 arm64, Swift 6.2.4 strict concurrency, and App Sandbox; lockfile preserved across `xcodegen generate`; zero runtime network calls.
+- **Maintenance:** GitHub releases `groue/GRDB.swift`; reviewed `2026-12-22`; rollback: revert `native/project.yml`, `Package.resolved`, and `native/Sources/Storage/` to `checkpoint/phase-2` (`a7d4a22`).
+
+### Phase 3.1 · Open-Source Reuse & Upstream Browser Audit (No Additional Runtime Packages Adopted)
+
+The following shortlist and browser-compatibility candidates were evaluated on this Mac (`arm64`, macOS 15.6, Xcode 26.3, Swift 6.2.4) during Phase 3.1 (A38 & A39) and **retained as evaluated/not imported** so the Release bundle stays minimal (`13.19 MiB`) with zero test frameworks or prerelease runtime packages:
+
+- **Fuzzy matching (`krisk/fuse-swift`):** Audited tag `1.4.0` (`26ba868691b2d8b7bf2b1322951eb591be70ccca`, MIT, legacy Swift 4/5 without Swift 6 strict concurrency) and prerelease `2.0.0-rc.1` (`b64bad5521e6332269b87b593af318d0ef7207bc`, Apache-2.0, Swift 6.0 clean — built and verified locally in a disposable checkout: 253/253 tests passed, 4 skipped). **Decision:** Retain system SQLite FTS5 (`unicode61` via GRDB.swift `v7.12.1`) + custom `CommandSearchEngine` because `2.0.0-rc.1` is still an unreleased RC and our existing pipeline already hits sub-millisecond in-memory ranking (`0.99 ms` median) and meets the 10k-history/1k-bookmark search budget with zero additional runtime dependency or Apache-2.0 NOTICE obligation. Re-evaluate after `2.0.0` stable GA.
+- **Ordered collections (`apple/swift-collections`):** Audited tag `1.7.8` (`c423e344e9d88520855da70b8e51c38624895e8b`, Apache-2.0 with Swift runtime exception). **Decision:** Retain Swift standard library collections (`[BrowserTab]`, `Set<UUID>`, dictionaries) because `TabStore` operates cleanly on bounded tab arrays with deterministic pin-group normalization and zero measurable bottleneck.
+- **Visual snapshot testing (`pointfreeco/swift-snapshot-testing`):** Audited tags up to `1.9.0` / `main` (`0c6380dd46cd45e00f2bf87cf6002f3478e84452`, MIT). **Decision:** Retain zero-dependency AppKit `NSBitmapImageRep` 2x Retina capture + verified PNG IHDR + `capture-manifest.json` harness in `SequoiaBrowserTests` so zero third-party test packages enter `Package.resolved` or the Release bundle (`TEST_ARTIFACTS_IN_APP = []`).
+- **Upstream WebKit browsers (behavioral reference only — zero source imported):** Studied `duckduckgo/apple-browsers` (`1c4aee2a5a3f`, Apache-2.0 — `WKWebViewConfigurationExtensions.swift`, `UserAgent.swift`, `PopupBlockingConfiguration.swift`), `mozilla-mobile/firefox-ios` (`26b2082df1dd`, MPL-2.0), Orion release notes & feedback `#5395`/`#7103` (proprietary behavioral reference only), `ZigaoWang/zigzag` (Apache-2.0, requires Xcode 27), and `crest-browser/Crest` (MPL-2.0, embeds .NET Core). Applied public Apple WebKit configuration patterns (`applicationNameForUserAgent`, `isElementFullscreenEnabled`, `allowsAirPlayForMediaPlayback`, blank popup lifecycle, opener focus return) directly in `Sources/WebKit/` without importing third-party branding, UI, private dependencies, or browser-spoofing code.
 
 | Field | Required evidence |
 | --- | --- |
@@ -52,4 +84,14 @@ No native third-party package is recorded as integrated at the planning stage. T
 
 For blocking data, record the input revision, checksum, conversion command, converter revision, output checksum and license assessment. EasyList's general terms allow a choice of GPL or Creative Commons Attribution-ShareAlike subject to exceptions. Check each list and external inclusion individually. If rights or usage are unclear, keep the data out of the public repository and use the reviewed fallback. Never assume that a public repository or a high star count grants permission.
 
-The repository's owner has not selected a license for their own work. This inventory grants no additional rights. Before public distribution, obtain the owner's selection, review upstream and artwork terms and include actual required license texts. [GitHub licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
+## GRDB.swift license
+
+The following notice is reproduced from [GRDB.swift v7.12.1](https://github.com/groue/GRDB.swift/blob/v7.12.1/LICENSE).
+
+> Copyright (C) 2015-2025 Gwendal Roué
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
